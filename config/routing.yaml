@@ -1,0 +1,13 @@
+# Rules run before any LLM. First match wins; grievance rules come first.
+no_draft_categories: [complaint_grievance]
+supervisor_escalation: [complaint_grievance]
+rules:
+  - category: complaint_grievance
+    keywords: [grievance, appeal, complaint, denied, unacceptable, urgent, lawsuit, attorney, "file a complaint", "not happy"]
+  - category: id_card_request
+    keywords: ["id card", "member card", "new card", "lost my card"]
+  - category: claim_status
+    keywords: ["claim", "eob", "reimburse", "billed", "bill "]
+  - category: benefits_question
+    keywords: [covered, coverage, copay, deductible, benefit, "in-network", "out-of-pocket", physical therapy, premium]
+default_category: benefits_question

@@ -1,0 +1,10 @@
+categories:
+  - benefits_question
+  - claim_status
+  - id_card_request
+  - complaint_grievance
+outlook_tags:
+  benefits_question: "Triage: Benefits"
+  claim_status: "Triage: Claim"
+  id_card_request: "Triage: ID Card"
+  complaint_grievance: "Triage: GRIEVANCE"

@@ -1,0 +1,1 @@
+{"mcpServers": {"member-triage": {"command": "uv", "args": ["run", "triage-mcp"], "env": {"TRIAGE_CONFIG": "config/settings.yaml", "TRIAGE_BACKEND": "mock"}}}}

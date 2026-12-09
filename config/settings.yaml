@@ -1,0 +1,8 @@
+kill_switch: false        # true = every tool refuses
+read_only: true           # default: no sending, no saving
+mailbox: memberservices@example-plan.org
+sharepoint_site: https://example.sharepoint.com/sites/MemberServices
+sbc_library: SBC Documents
+approval_ttl_seconds: 900
+audit_log_path: logs/audit.jsonl
+min_retrieval_score: 0.25

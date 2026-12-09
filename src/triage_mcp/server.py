@@ -1,0 +1,56 @@
+"""MCP server (stdio by default, streamable HTTP with --http)."""
+from __future__ import annotations
+
+import sys
+
+from mcp.server.fastmcp import FastMCP
+
+from .runtime import build_tools
+
+mcp = FastMCP("member-triage")
+_tools, _rt = build_tools()
+
+
+@mcp.tool()
+def search_inbox(query: str, top: int = 10) -> list:
+    """Search the member services mailbox. Read-only."""
+    return _tools.search_inbox(query=query, top=top)
+
+
+@mcp.tool()
+def get_email(message_id: str) -> dict:
+    """Get one email plus its triage category. Grievances have draft_allowed=false."""
+    return _tools.get_email(message_id=message_id)
+
+
+@mcp.tool()
+def search_sharepoint_docs(query: str) -> dict:
+    """Search SBC documents. Returns doc, page and snippet, or answerable=false."""
+    return _tools.search_sharepoint_docs(query=query)
+
+
+@mcp.tool()
+def post_teams_approval(message_id: str, draft: str, citations: list, kind: str = "reply_approval") -> dict:
+    """Post a draft to Teams for a human to approve, edit or reject. Sends nothing."""
+    return _tools.post_teams_approval(message_id=message_id, draft=draft, citations=citations, kind=kind)
+
+
+@mcp.tool()
+def send_reply(message_id: str, to: str, draft_id: str, body: str, approval_token: str) -> dict:
+    """Send an approved reply. Needs the approval token issued by the Teams card."""
+    return _tools.send_reply(message_id=message_id, to=to, draft_id=draft_id, body=body,
+                             approval_token=approval_token)
+
+
+@mcp.tool()
+def save_report_to_onedrive(date: str, content: str) -> dict:
+    """Save the daily report. Disabled in read-only mode."""
+    return _tools.save_report_to_onedrive(date=date, content=content)
+
+
+def main() -> None:
+    mcp.run(transport="streamable-http" if "--http" in sys.argv else "stdio")
+
+
+if __name__ == "__main__":
+    main()
