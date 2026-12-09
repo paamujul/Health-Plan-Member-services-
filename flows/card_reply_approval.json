@@ -1,0 +1,62 @@
+{
+  "type": "AdaptiveCard",
+  "version": "1.4",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "body": [
+    {
+      "type": "TextBlock",
+      "weight": "Bolder",
+      "size": "Medium",
+      "text": "Draft reply for approval"
+    },
+    {
+      "type": "TextBlock",
+      "wrap": true,
+      "isSubtle": true,
+      "text": "Email: @{triggerBody()?['message_id']}"
+    },
+    {
+      "type": "Input.Text",
+      "id": "text",
+      "isMultiline": true,
+      "value": "@{triggerBody()?['draft']}",
+      "label": "Reply (edit before approving)"
+    },
+    {
+      "type": "TextBlock",
+      "wrap": true,
+      "size": "Small",
+      "text": "Sources: @{body('Join_citations')}"
+    },
+    {
+      "type": "Input.Text",
+      "id": "reason",
+      "label": "Reject reason (only if rejecting)"
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Submit",
+      "title": "Approve",
+      "style": "positive",
+      "data": {
+        "action": "approve"
+      }
+    },
+    {
+      "type": "Action.Submit",
+      "title": "Edit & approve",
+      "data": {
+        "action": "edit"
+      }
+    },
+    {
+      "type": "Action.Submit",
+      "title": "Reject",
+      "style": "destructive",
+      "data": {
+        "action": "reject"
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "AdaptiveCard",
+  "version": "1.4",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "body": [
+    {
+      "type": "TextBlock",
+      "weight": "Bolder",
+      "size": "Medium",
+      "text": "Grievance: supervisor review (no AI draft)"
+    },
+    {
+      "type": "TextBlock",
+      "wrap": true,
+      "isSubtle": true,
+      "text": "Email: @{triggerBody()?['message_id']}"
+    },
+    {
+      "type": "TextBlock",
+      "wrap": true,
+      "text": "Route to a supervisor now. Check the regulatory response deadline."
+    }
+  ]
+}

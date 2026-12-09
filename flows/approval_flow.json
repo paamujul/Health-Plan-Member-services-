@@ -1,0 +1,171 @@
+{
+  "name": "Member triage: Teams approval",
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "teamId": {
+        "type": "String"
+      },
+      "channelId": {
+        "type": "String"
+      },
+      "callbackUrl": {
+        "type": "String",
+        "defaultValue": "https://YOUR-HOST/approval/callback"
+      },
+      "flowKey": {
+        "type": "SecureString"
+      }
+    },
+    "triggers": {
+      "manual": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "kind",
+              "draft_id",
+              "message_id"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "draft_id": {
+                "type": "string"
+              },
+              "message_id": {
+                "type": "string"
+              },
+              "draft": {
+                "type": "string"
+              },
+              "citations": {
+                "type": "array"
+              },
+              "draft_hash": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "actions": {
+      "Respond": {
+        "type": "Response",
+        "runAfter": {},
+        "inputs": {
+          "statusCode": 202,
+          "body": {
+            "draft_id": "@triggerBody()?['draft_id']"
+          }
+        }
+      },
+      "Select_citations": {
+        "type": "Select",
+        "runAfter": {
+          "Respond": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "from": "@coalesce(triggerBody()?['citations'], json('[]'))",
+          "select": "@concat(item()?['doc'], ' p.', item()?['page'])"
+        }
+      },
+      "Join_citations": {
+        "type": "Join",
+        "runAfter": {
+          "Select_citations": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "from": "@body('Select_citations')",
+          "joinWith": ", "
+        }
+      },
+      "Is_escalation": {
+        "type": "If",
+        "runAfter": {
+          "Join_citations": [
+            "Succeeded"
+          ]
+        },
+        "expression": {
+          "equals": [
+            "@triggerBody()?['kind']",
+            "supervisor_escalation"
+          ]
+        },
+        "actions": {
+          "Post_supervisor_card": {
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_teams",
+                "operationId": "PostCardToConversation"
+              },
+              "parameters": {
+                "poster": "Flow bot",
+                "location": "Channel",
+                "recipient/groupId": "@parameters('teamId')",
+                "recipient/channelId": "@parameters('channelId')",
+                "body/messageBody": "{\"type\": \"AdaptiveCard\", \"version\": \"1.4\", \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\", \"body\": [{\"type\": \"TextBlock\", \"weight\": \"Bolder\", \"size\": \"Medium\", \"text\": \"Grievance: supervisor review (no AI draft)\"}, {\"type\": \"TextBlock\", \"wrap\": true, \"isSubtle\": true, \"text\": \"Email: @{triggerBody()?['message_id']}\"}, {\"type\": \"TextBlock\", \"wrap\": true, \"text\": \"Route to a supervisor now. Check the regulatory response deadline.\"}]}",
+                "body/updateMessage": "Decision recorded."
+              }
+            }
+          }
+        },
+        "else": {
+          "actions": {
+            "Post_card_and_wait": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostCardAndWaitForResponse"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "recipient/groupId": "@parameters('teamId')",
+                  "recipient/channelId": "@parameters('channelId')",
+                  "body/messageBody": "{\"type\": \"AdaptiveCard\", \"version\": \"1.4\", \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\", \"body\": [{\"type\": \"TextBlock\", \"weight\": \"Bolder\", \"size\": \"Medium\", \"text\": \"Draft reply for approval\"}, {\"type\": \"TextBlock\", \"wrap\": true, \"isSubtle\": true, \"text\": \"Email: @{triggerBody()?['message_id']}\"}, {\"type\": \"Input.Text\", \"id\": \"text\", \"isMultiline\": true, \"value\": \"@{triggerBody()?['draft']}\", \"label\": \"Reply (edit before approving)\"}, {\"type\": \"TextBlock\", \"wrap\": true, \"size\": \"Small\", \"text\": \"Sources: @{body('Join_citations')}\"}, {\"type\": \"Input.Text\", \"id\": \"reason\", \"label\": \"Reject reason (only if rejecting)\"}], \"actions\": [{\"type\": \"Action.Submit\", \"title\": \"Approve\", \"style\": \"positive\", \"data\": {\"action\": \"approve\"}}, {\"type\": \"Action.Submit\", \"title\": \"Edit & approve\", \"data\": {\"action\": \"edit\"}}, {\"type\": \"Action.Submit\", \"title\": \"Reject\", \"style\": \"destructive\", \"data\": {\"action\": \"reject\"}}]}",
+                  "body/updateMessage": "Decision recorded."
+                }
+              }
+            },
+            "Send_decision": {
+              "type": "Http",
+              "runAfter": {
+                "Post_card_and_wait": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('callbackUrl')",
+                "headers": {
+                  "x-flow-key": "@parameters('flowKey')",
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "draft_id": "@triggerBody()?['draft_id']",
+                  "decision": "@body('Post_card_and_wait')?['data']?['action']",
+                  "approver": "@body('Post_card_and_wait')?['responder']?['email']",
+                  "text": "@coalesce(body('Post_card_and_wait')?['data']?['text'], '')",
+                  "reason": "@coalesce(body('Post_card_and_wait')?['data']?['reason'], '')"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
