@@ -6,3 +6,4 @@ sbc_library: SBC Documents
 approval_ttl_seconds: 900
 audit_log_path: logs/audit.jsonl
 min_retrieval_score: 0.25
+state_db: logs/state.db     # shared by MCP server, REST facade and callback

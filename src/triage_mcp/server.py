@@ -36,6 +36,12 @@ def post_teams_approval(message_id: str, draft: str, citations: list, kind: str 
 
 
 @mcp.tool()
+def check_approval(draft_id: str) -> dict:
+    """Has a human approved this draft in Teams? Returns status, final text and the approval token."""
+    return _tools.check_approval(draft_id=draft_id)
+
+
+@mcp.tool()
 def send_reply(message_id: str, to: str, draft_id: str, body: str, approval_token: str) -> dict:
     """Send an approved reply. Needs the approval token issued by the Teams card."""
     return _tools.send_reply(message_id=message_id, to=to, draft_id=draft_id, body=body,

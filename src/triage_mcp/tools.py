@@ -52,6 +52,11 @@ class Tools:
         return {"card_id": card_id, "draft_id": draft_id, "kind": kind,
                 "status": "awaiting_human_decision"}
 
+    @guarded("check_approval")
+    def check_approval(self, draft_id: str) -> dict:
+        """Read-only: has a human decided yet? The token inside is bound to the exact approved text."""
+        return self.rt.approvals.get_decision(draft_id)
+
     @guarded("send_reply", writes=True, needs_token=True)
     def send_reply(self, message_id: str, to: str, draft_id: str, body: str) -> dict:
         m = self.backend.get_message(message_id)

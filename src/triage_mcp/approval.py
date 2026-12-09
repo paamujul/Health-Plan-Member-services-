@@ -7,6 +7,7 @@ import base64
 import hashlib
 import hmac
 import json
+import sqlite3
 import threading
 import time
 import uuid
@@ -29,13 +30,39 @@ def _unb64(s: str) -> bytes:
 
 
 class ApprovalService:
-    def __init__(self, secret: str, ttl_seconds: int = 900):
+    def __init__(self, secret: str, ttl_seconds: int = 900, db_path: str = ":memory:"):
         if len(secret) < 16:
             raise ApprovalError("approval secret too short")
         self._secret = secret.encode()
         self.ttl = ttl_seconds
-        self._used: set[str] = set()
         self._lock = threading.Lock()
+        if db_path != ":memory:":
+            import os
+            os.makedirs(os.path.dirname(db_path) or ".", exist_ok=True)
+        # Shared by the MCP server and the callback process, and survives restarts.
+        self._db = sqlite3.connect(db_path, check_same_thread=False, timeout=10)
+        self._db.execute("CREATE TABLE IF NOT EXISTS used (jti TEXT PRIMARY KEY)")
+        self._db.execute("CREATE TABLE IF NOT EXISTS decisions (draft_id TEXT PRIMARY KEY, decision TEXT, "
+                         "approver TEXT, text TEXT, token TEXT, reason TEXT)")
+        self._db.commit()
+
+    def record_decision(self, draft_id: str, decision: str, approver: str,
+                        text: str = "", token: str = "", reason: str = "") -> None:
+        with self._lock:
+            with self._db:
+                self._db.execute("INSERT OR REPLACE INTO decisions VALUES (?,?,?,?,?,?)",
+                                 (draft_id, decision, approver, text, token, reason))
+
+    def get_decision(self, draft_id: str) -> dict:
+        with self._lock:
+            row = self._db.execute("SELECT decision, approver, text, token, reason FROM decisions "
+                                   "WHERE draft_id=?", (draft_id,)).fetchone()
+        if not row:
+            return {"status": "pending"}
+        decision, approver, text, token, reason = row
+        if decision == "reject":
+            return {"status": "rejected", "approver": approver, "reason": reason}
+        return {"status": "approved", "approver": approver, "text": text, "approval_token": token}
 
     def _sign(self, body: str) -> str:
         return _b64(hmac.new(self._secret, body.encode(), hashlib.sha256).digest())
@@ -65,7 +92,9 @@ class ApprovalService:
         if p["h"] != text_hash(text):
             raise ApprovalError("draft text changed after approval")
         with self._lock:
-            if p["j"] in self._used:
+            try:
+                with self._db:  # commits on success, rolls back on error (never leaves a lock held)
+                    self._db.execute("INSERT INTO used VALUES (?)", (p["j"],))
+            except sqlite3.IntegrityError:
                 raise ApprovalError("approval token already used")
-            self._used.add(p["j"])
         return p["a"]
