@@ -6,7 +6,7 @@
 param([string]$Name = "Member Triage Agent")
 Connect-MgGraph -Scopes "Application.ReadWrite.All"
 $graph = Get-MgServicePrincipal -Filter "appId eq '00000003-0000-0000-c000-000000000000'"
-$wanted = "Mail.ReadWrite","Mail.Send","Sites.Selected","Files.ReadWrite.All"  # narrow each to one mailbox/site below
+$wanted = "Mail.ReadWrite","Mail.Send","Sites.Selected"  # narrowed afterwards: Set-MailboxScope.ps1 (one mailbox), Grant-SiteAccess.ps1 (named sites only)
 $access = foreach ($w in $wanted) {
   $r = $graph.AppRoles | Where-Object { $_.Value -eq $w -and $_.AllowedMemberTypes -contains "Application" }
   @{ Id = $r.Id; Type = "Role" }
