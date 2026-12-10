@@ -67,6 +67,10 @@ class GraphBackend:
             return r
         raise GraphError("Graph retries exhausted")
 
+    def request(self, method: str, url: str, **kw) -> httpx.Response:
+        """Authenticated, retrying Graph call (used by the audit sink)."""
+        return self._request(method, url, **kw)
+
     # ---- mail
     def list_messages(self, query: str, top: int) -> list[dict]:
         q = query.replace('"', " ").strip()

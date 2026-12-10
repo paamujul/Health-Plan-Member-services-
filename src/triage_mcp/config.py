@@ -22,6 +22,8 @@ class Settings:
     approval_ttl_seconds: int = 900
     audit_log_path: str = "logs/audit.jsonl"
     state_db: str = "logs/state.db"
+    ops_site: str = ""  # site holding the audit list and reports (write access); empty = no SharePoint mirror
+    audit_list_name: str = "Triage Audit Log"
     min_retrieval_score: float = 0.25
 
 

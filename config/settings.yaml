@@ -7,3 +7,5 @@ approval_ttl_seconds: 900
 audit_log_path: logs/audit.jsonl
 min_retrieval_score: 0.25
 state_db: logs/state.db     # shared by MCP server, REST facade and callback
+ops_site: https://example.sharepoint.com/sites/TriageOps   # audit list + reports site; empty = no SharePoint mirror
+audit_list_name: Triage Audit Log
