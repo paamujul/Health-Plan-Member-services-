@@ -1,4 +1,5 @@
 import json
+
 import pytest
 
 from triage_mcp.approval import ApprovalError, ApprovalService

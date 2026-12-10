@@ -2,7 +2,9 @@
 
 MCP server (Python) that triages a health plan's shared inbox, drafts cited replies from SBC documents, and sends nothing until a human approves in Teams.
 
-**Status:** v1.0 scaffold. Runs fully offline in mock mode. The real Microsoft Graph backend (`TRIAGE_BACKEND=graph`), the REST facade for the Custom GPT, and the Power Automate flow are NOT built yet.
+**Status:** v1.0. Runs fully offline in mock mode, and the code paths for Microsoft Graph, the Custom GPT REST facade and the audit-log mirror are tested against mocked HTTP.
+
+**Not yet verified against a live tenant:** the Graph backend, the PowerShell scripts in `infra/`, the Power Automate flow in `flows/`, and the live model evals in `evals/`. Run those in a dev tenant with `-WhatIf` / test data first. Do not use real PHI with the Custom GPT unless your OpenAI agreement covers it.
 
 ## Safety model
 - `read_only: true` and `kill_switch: false` by default (`config/settings.yaml`).

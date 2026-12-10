@@ -19,6 +19,7 @@ def build_tools() -> tuple[Tools, Runtime]:
     sinks = []
     if os.environ.get("TRIAGE_BACKEND", "mock") == "graph":
         from azure.identity import CertificateCredential
+
         from .audit_sink import SharePointAuditSink
         from .graph_backend import GraphBackend
         cred = CertificateCredential(os.environ["AZURE_TENANT_ID"], os.environ["AZURE_CLIENT_ID"],

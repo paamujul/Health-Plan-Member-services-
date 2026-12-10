@@ -1,4 +1,3 @@
-import json
 import pytest
 from fastapi.testclient import TestClient
 
@@ -10,6 +9,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setenv("TRIAGE_CONFIG", "config/settings.yaml")
     monkeypatch.chdir(__import__("pathlib").Path(__file__).parent.parent)
     import importlib
+
     from triage_mcp import callback
     importlib.reload(callback)
     monkeypatch.setattr(callback._rt.audit, "path", tmp_path / "a.jsonl")

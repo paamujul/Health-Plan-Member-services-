@@ -1,6 +1,6 @@
 import pytest
 
-from triage_mcp.drafter import ClaudeLLM, DraftRejected, build_user_message, draft_reply
+from triage_mcp.drafter import ClaudeLLM, DraftRejected, draft_reply
 from triage_mcp.policy import PolicyError
 
 EV = {"answerable": True, "results": [{"doc": "SBC.pdf", "page": 2, "score": 1,

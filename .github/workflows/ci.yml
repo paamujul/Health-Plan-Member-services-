@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install
+        run: uv sync --extra dev --python ${{ matrix.python-version }}
+      - name: Lint
+        run: uv run ruff check .
+      - name: Test
+        env:
+          TRIAGE_APPROVAL_SECRET: ci-only-secret-not-used-anywhere-else
+          FLOW_SHARED_KEY: ci-flow-key
+          GPT_API_KEY: ci-gpt-key
+        run: uv run pytest -q

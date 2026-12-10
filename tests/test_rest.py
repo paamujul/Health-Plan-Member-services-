@@ -10,6 +10,7 @@ def ctx(monkeypatch, tmp_path):
     monkeypatch.setenv("TRIAGE_CONFIG", "config/settings.yaml")
     monkeypatch.chdir(__import__("pathlib").Path(__file__).parent.parent)
     import importlib
+
     from triage_mcp import callback, rest
     importlib.reload(callback); importlib.reload(rest)
     from dataclasses import replace
