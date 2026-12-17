@@ -10,16 +10,52 @@
       "text": "Draft reply for approval"
     },
     {
-      "type": "TextBlock",
-      "wrap": true,
-      "isSubtle": true,
-      "text": "Email: @{triggerBody()?['message_id']}"
+      "type": "RichTextBlock",
+      "inlines": [
+        {
+          "type": "TextRun",
+          "text": "From: ",
+          "weight": "Bolder"
+        },
+        {
+          "type": "TextRun",
+          "text": "@{triggerBody()?['sender_json']}"
+        }
+      ]
+    },
+    {
+      "type": "RichTextBlock",
+      "inlines": [
+        {
+          "type": "TextRun",
+          "text": "Subject: ",
+          "weight": "Bolder"
+        },
+        {
+          "type": "TextRun",
+          "text": "@{triggerBody()?['subject_json']}"
+        }
+      ]
+    },
+    {
+      "type": "RichTextBlock",
+      "inlines": [
+        {
+          "type": "TextRun",
+          "text": "Member wrote: ",
+          "weight": "Bolder"
+        },
+        {
+          "type": "TextRun",
+          "text": "@{triggerBody()?['question_json']}"
+        }
+      ]
     },
     {
       "type": "Input.Text",
       "id": "text",
       "isMultiline": true,
-      "value": "@{triggerBody()?['draft']}",
+      "value": "@{triggerBody()?['draft_json']}",
       "label": "Reply (edit before approving)"
     },
     {

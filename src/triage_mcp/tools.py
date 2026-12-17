@@ -1,12 +1,14 @@
 """The six MCP tools. Everything goes through guarded()."""
 from __future__ import annotations
 
+import json
 import uuid
 
 from .approval import text_hash
 from .backends import Backend
 from .classifier import classify
 from .config import Routing
+from .drafter import verify_citations
 from .guard import Runtime, guarded
 from .policy import check_draftable, check_reply_recipient
 
@@ -46,10 +48,19 @@ class Tools:
             kind, draft, citations = "supervisor_escalation", "", []
         elif not citations:
             raise ValueError("a draft needs at least one citation (doc and page)")
+        if kind != "supervisor_escalation":
+            passages = [{"doc": c.doc, "page": c.page, "snippet": c.text} for c in self.backend.retriever.chunks]
+            verify_citations(draft, citations, passages)
         draft_id = str(uuid.uuid4())
+        if kind != "supervisor_escalation":
+            self.rt.approvals.register(draft_id, message_id)
+        # What the approver needs to judge the draft. The *_json copies are escaped so that email
+        # text cannot break out of, or inject elements into, the card JSON the flow assembles.
+        shown = {"sender": m["from"], "subject": m["subject"][:200], "question": m["body"][:1500], "draft": draft}
         card_id = self.backend.post_card({
             "kind": kind, "draft_id": draft_id, "message_id": message_id,
-            "draft": draft, "citations": citations, "draft_hash": text_hash(draft)})
+            "citations": citations, "draft_hash": text_hash(draft), **shown,
+            **{f"{k}_json": json.dumps(v)[1:-1] for k, v in shown.items()}})
         if self.rt.events:
             self.rt.events.record_draft(draft_id, message_id, kind, triage["category"])
         if triage["outlook_tag"]:

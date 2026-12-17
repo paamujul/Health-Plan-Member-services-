@@ -22,3 +22,5 @@ MCP server (Python) that triages a health plan's shared inbox, drafts cited repl
 See `docs/tool-cards/` and `infra/`.
 
 Daily report: see [docs/daily-report.md](docs/daily-report.md).
+
+Design: [architecture](docs/architecture.md) and [threat model](docs/threat-model.md). **Open High findings: do not use with real member data.**

@@ -28,8 +28,9 @@ def test_bad_key_rejected(client):
 
 def test_approve_mints_token_bound_to_text(client):
     c, mod = client
+    mod._rt.approvals.register("d1", "m1")
     tok = c.post("/approval/callback", json=D, headers=H).json()["approval_token"]
-    assert mod._rt.approvals.consume(tok, draft_id="d1", text="ok") == "staff@plan.org"
+    assert mod._rt.approvals.consume(tok, draft_id="d1", text="ok", message_id="m1") == "staff@plan.org"
 
 
 def test_reject_returns_no_token(client):

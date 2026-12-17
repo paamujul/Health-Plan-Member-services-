@@ -44,7 +44,20 @@ class ApprovalService:
         self._db.execute("CREATE TABLE IF NOT EXISTS used (jti TEXT PRIMARY KEY)")
         self._db.execute("CREATE TABLE IF NOT EXISTS decisions (draft_id TEXT PRIMARY KEY, decision TEXT, "
                          "approver TEXT, text TEXT, token TEXT, reason TEXT)")
+        self._db.execute("CREATE TABLE IF NOT EXISTS requests (draft_id TEXT PRIMARY KEY, message_id TEXT)")
         self._db.commit()
+
+    def register(self, draft_id: str, message_id: str) -> None:
+        """Remember which email a draft answers. Only registered drafts can ever be approved."""
+        with self._lock, self._db:
+            self._db.execute("INSERT OR IGNORE INTO requests VALUES (?,?)", (draft_id, message_id))
+
+    def _message_for(self, draft_id: str) -> str:
+        with self._lock:
+            row = self._db.execute("SELECT message_id FROM requests WHERE draft_id=?", (draft_id,)).fetchone()
+        if not row:
+            raise ApprovalError("unknown draft id")
+        return row[0]
 
     def record_decision(self, draft_id: str, decision: str, approver: str,
                         text: str = "", token: str = "", reason: str = "") -> None:
@@ -68,12 +81,12 @@ class ApprovalService:
         return _b64(hmac.new(self._secret, body.encode(), hashlib.sha256).digest())
 
     def mint(self, *, draft_id: str, text: str, approver: str) -> str:
-        payload = {"d": draft_id, "h": text_hash(text), "a": approver,
+        payload = {"d": draft_id, "h": text_hash(text), "a": approver, "m": self._message_for(draft_id),
                    "e": int(time.time()) + self.ttl, "j": uuid.uuid4().hex}
         body = _b64(json.dumps(payload, separators=(",", ":")).encode())
         return f"{body}.{self._sign(body)}"
 
-    def consume(self, token: str, *, draft_id: str, text: str) -> str:
+    def consume(self, token: str, *, draft_id: str, text: str, message_id: str) -> str:
         """Validate and burn the token. Returns the approver."""
         try:
             body, sig = token.split(".")
@@ -91,6 +104,8 @@ class ApprovalService:
             raise ApprovalError("approval token is for a different draft")
         if p["h"] != text_hash(text):
             raise ApprovalError("draft text changed after approval")
+        if p.get("m") != message_id:
+            raise ApprovalError("approval token is for a different email")
         with self._lock:
             try:
                 with self._db:  # commits on success, rolls back on error (never leaves a lock held)

@@ -10,10 +10,46 @@
       "text": "Grievance: supervisor review (no AI draft)"
     },
     {
-      "type": "TextBlock",
-      "wrap": true,
-      "isSubtle": true,
-      "text": "Email: @{triggerBody()?['message_id']}"
+      "type": "RichTextBlock",
+      "inlines": [
+        {
+          "type": "TextRun",
+          "text": "From: ",
+          "weight": "Bolder"
+        },
+        {
+          "type": "TextRun",
+          "text": "@{triggerBody()?['sender_json']}"
+        }
+      ]
+    },
+    {
+      "type": "RichTextBlock",
+      "inlines": [
+        {
+          "type": "TextRun",
+          "text": "Subject: ",
+          "weight": "Bolder"
+        },
+        {
+          "type": "TextRun",
+          "text": "@{triggerBody()?['subject_json']}"
+        }
+      ]
+    },
+    {
+      "type": "RichTextBlock",
+      "inlines": [
+        {
+          "type": "TextRun",
+          "text": "Member wrote: ",
+          "weight": "Bolder"
+        },
+        {
+          "type": "TextRun",
+          "text": "@{triggerBody()?['question_json']}"
+        }
+      ]
     },
     {
       "type": "TextBlock",

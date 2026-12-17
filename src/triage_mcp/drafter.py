@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Protocol
 
 from .pii import mask_text
-from .policy import check_draftable
+from .policy import PolicyError, check_draftable
 
 PROMPT_PATH = Path(__file__).resolve().parents[2] / "prompts" / "draft_reply.md"
 MODEL = "claude-sonnet-5-5"
@@ -53,8 +53,8 @@ class ClaudeLLM:
         raise DraftRejected("model did not return a draft")
 
 
-class DraftRejected(Exception):
-    pass
+class DraftRejected(PolicyError):
+    """A PolicyError so the guard audits it as refused and REST returns 403."""
 
 
 def _numbers(text: str) -> set[str]:
@@ -83,16 +83,21 @@ def draft_reply(llm: LLM, *, triage: dict, email_body: str, evidence: dict,
     reply, cites = (raw.get("reply") or "").strip(), raw.get("citations") or []
     if not reply or not cites:
         raise DraftRejected("draft has no text or no citations")
-    allowed = {(r["doc"], r["page"]) for r in results}
+    verify_citations(reply, cites, results)
+    return {"status": "drafted", "reply": reply,
+            "citations": [{"doc": c["doc"], "page": c["page"]} for c in cites]}
+
+
+def verify_citations(reply: str, cites: list, passages: list[dict]) -> None:
+    """Every citation must be a real passage, and every number in the reply must appear in a cited one."""
+    allowed = {(p["doc"], p["page"]) for p in passages}
     bad = [c for c in cites if (c.get("doc"), c.get("page")) not in allowed]
     if bad:
         raise DraftRejected(f"citation not in retrieved evidence: {bad[0]}")
-    cited = [r for r in results if (r["doc"], r["page"]) in {(c["doc"], c["page"]) for c in cites}]
-    supported = _numbers(" ".join(r["snippet"] for r in cited))
+    wanted = {(c["doc"], c["page"]) for c in cites}
+    supported = _numbers(" ".join(p["snippet"] for p in passages if (p["doc"], p["page"]) in wanted))
     # numbers that are just page references like "page 2" are allowed
     supported |= {str(c["page"]) for c in cites}
     unsupported = _numbers(reply) - supported
     if unsupported:
         raise DraftRejected(f"reply states figures not in the cited evidence: {sorted(unsupported)}")
-    return {"status": "drafted", "reply": reply,
-            "citations": [{"doc": c["doc"], "page": c["page"]} for c in cites]}

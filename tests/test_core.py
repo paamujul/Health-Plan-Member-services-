@@ -56,6 +56,7 @@ def test_send_without_token_refused(tmp_path):
 
 def test_token_single_use_and_text_bound(tmp_path):
     tools, rt, be = make(tmp_path)
+    rt.approvals.register("d", "m1")
     tok = rt.approvals.mint(draft_id="d", text="ok", approver="a")
     with pytest.raises(ApprovalError):
         tools.send_reply(message_id="m1", to="alex@example.com", draft_id="d", body="EDITED", approval_token=tok)
@@ -67,6 +68,7 @@ def test_token_single_use_and_text_bound(tmp_path):
 
 def test_reply_only_to_sender(tmp_path):
     tools, rt, be = make(tmp_path)
+    rt.approvals.register("d", "m1")
     tok = rt.approvals.mint(draft_id="d", text="ok", approver="a")
     with pytest.raises(PolicyError):
         tools.send_reply(message_id="m1", to="evil@other.com", draft_id="d", body="ok", approval_token=tok)
@@ -75,6 +77,7 @@ def test_reply_only_to_sender(tmp_path):
 
 def test_grievance_send_blocked_even_with_token(tmp_path):
     tools, rt, be = make(tmp_path)
+    rt.approvals.register("d", "m2")
     tok = rt.approvals.mint(draft_id="d", text="ok", approver="a")
     with pytest.raises(PolicyError):
         tools.send_reply(message_id="m2", to="sam@example.com", draft_id="d", body="ok", approval_token=tok)
@@ -91,6 +94,7 @@ def test_read_only_and_kill_switch(tmp_path):
 
 def test_audit_masks_and_records_approver(tmp_path):
     tools, rt, _ = make(tmp_path)
+    rt.approvals.register("d", "m1")
     tok = rt.approvals.mint(draft_id="d", text="call 555-123-4567", approver="staff@plan.org")
     tools.send_reply(message_id="m1", to="alex@example.com", draft_id="d", body="call 555-123-4567", approval_token=tok)
     lines = [json.loads(l) for l in open(rt.audit.path)]

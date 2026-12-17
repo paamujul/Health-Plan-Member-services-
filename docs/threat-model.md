@@ -1,0 +1,113 @@
+# Threat model
+
+Status: v1.1.1. A design review of the code, not a penetration test. No live tenant has been tested.
+
+**Do not use this with real member data until the High findings are fixed.**
+
+## What we protect
+1. Member PHI and PII in email, drafts, logs and reports.
+2. The ability to send mail as the health plan.
+3. Correct handling of grievances and appeals (regulatory deadlines).
+4. The integrity of the audit trail.
+
+## Who we assume can attack
+- Anyone who can email the shared mailbox (prompt injection).
+- A mistaken or manipulated AI client.
+- Someone who obtains an API key, the flow key or the flow URL.
+- Someone with file access on the server host.
+
+The AI client is **untrusted**. The staff approver, the tenant admins and the server host are trusted.
+
+## Attack surface
+
+Red boxes are untrusted. Red dashed arrows are attacks, labelled with the finding IDs below.
+
+```mermaid
+flowchart TB
+  ATT["Sender of email"]:::bad
+  THIEF["Holder of a stolen key or flow URL"]:::bad
+  LOCAL["Someone with file access on the host"]:::bad
+
+  subgraph untrusted["Untrusted"]
+    AI["AI client"]:::bad
+  end
+
+  subgraph trusted["Trusted: triage server"]
+    API["MCP and REST tools"]
+    CB["Approval callback"]
+    CHECKS["Triage, search, token and recipient checks"]
+    DATA[("state.db, .env, logs")]
+  end
+
+  subgraph cloud["Trusted: Microsoft 365 tenant"]
+    MAIL["Shared mailbox"]
+    SBC["SBC library"]
+    CARD["Teams approval card"]
+    LIST["Audit list"]
+  end
+
+  STAFF(("Approver"))
+  MEMBER(("Member"))
+
+  MAIL -->|email body, unmasked| API
+  API -->|tool results| AI
+  AI -->|drafts, send requests| API
+  API --> CHECKS
+  CHECKS --> SBC
+  CHECKS --> CARD
+  CARD --> STAFF
+  STAFF -->|decision| CB
+  CB --> DATA
+  CHECKS --> DATA
+  CHECKS -->|approved reply| MEMBER
+  DATA --> LIST
+
+  ATT -.->|"prompt injection, evasive wording: F6, F8"| MAIL
+  AI -.->|"unsupported claims: see Fixed, F3"| CHECKS
+  CHECKS -.->|"wrong plan, tags in read-only: F5, F7"| SBC
+  CARD -.->|"long email cut off: see Fixed, F2"| STAFF
+  THIEF -.->|"forged approval, flooding: F4, F12"| CB
+  LOCAL -.->|"tokens, PII, log edits: F9, F10, F11"| DATA
+
+  classDef bad fill:#fde2e2,stroke:#c0392b,color:#000
+  linkStyle 12,13,14,15,16,17 stroke:#c0392b,stroke-width:2px
+```
+
+## Open findings
+
+| ID | Severity | Finding | Fix |
+|---|---|---|---|
+| F4 | **High** | Anyone holding `FLOW_SHARED_KEY` can approve any text, under any approver name, for any draft that was posted. | Authenticate the flow with Entra ID; restrict by network. |
+| F5 | **High** for real plans | Search covers all SBC files with no notion of which plan the member has, so another plan's benefits can be quoted. | Identify the member's plan and filter documents by it. |
+| F6 | Medium | Grievance detection is keywords only. A complaint worded differently is treated as draftable. | Add an LLM second check that can only escalate, never downgrade. |
+| F7 | Medium | `post_teams_approval` writes an Outlook category even in read-only mode. Reproduced. | Skip tagging when read-only. |
+| F8 | Medium | AI clients receive email bodies and addresses unmasked. | Use only providers under a BAA; mask what drafting does not need. |
+| F9 | Medium | PII masking is regex only and misses names and medical details, in logs, reports and the audit list. | Stop logging free text, or add entity detection. |
+| F10 | Medium | `state.db` holds live tokens and approved text unencrypted. An AI agent with shell access on the same host could also read `.env`. | Run the server as a separate user or host; restrict file permissions. |
+| F11 | Medium | The local audit log is not tamper-evident, and the list is append-only only if permissions are set by hand. Every entry records the user as `agent`. | Hash-chain entries; pass real caller identity. |
+| F12 | Low | No rate limits on any endpoint. One shared key per interface. | Add limits and per-client keys. |
+
+## Fixed
+
+| ID | Was | Fix | What remains |
+|---|---|---|---|
+| F1 | An approval could be used on another member's email | Token is bound to the email; unknown draft ids cannot be approved | |
+| F2 | The approver could not see the member's question | Card shows sender, subject and the first 1,500 characters | Long emails are cut off. The Teams and flow run history now hold this text, so restrict both |
+| F3 | Made-up citations were accepted | Citations must exist and every number must appear in a cited page | Does not check that a statement is true, or that a number written as a word is right |
+
+## Controls in place
+
+| Threat | Control | Limit |
+|---|---|---|
+| AI sends without approval | Single-use, expiring HMAC token, bound to one email, minted only by the callback | See F4 |
+| Text changed after approval | Token is bound to a hash of the text | |
+| Reply sent to an outsider | Recipient must be the sender of the email the draft was approved for | |
+| Grievance answered by AI | No draft on card, and `send_reply` refuses the category | See F6 |
+| Injection in an email | No tool can delete mail or add recipients; a human reviews every send with the email beside the draft | |
+| Reading other mailboxes or sites | One mailbox by Exchange RBAC, `Sites.Selected` | Depends on setup scripts being run correctly |
+| Network access to tools | Bearer key on HTTP, localhost bind by default | TLS must be added in front |
+| Runaway behaviour | Kill switch (live), read-only default, consent revocation | Turning back on needs a restart |
+| Lost audit entries | Local JSONL first, retry and dead-letter for the list | Queued mirror entries are lost on a hard crash |
+
+## Compliance note
+This is not a HIPAA compliance statement. Real use needs BAAs with every provider that sees PHI, a risk assessment, a retention policy, and review of grievance handling against the plan's regulatory deadlines.

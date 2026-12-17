@@ -65,7 +65,7 @@ def guarded(name: str, *, writes: bool = False, needs_token: bool = False,
                     if not token:
                         raise ToolRefused("an approval token from the Teams card is required")
                     approver = rt.approvals.consume(
-                        token, draft_id=kwargs[draft_arg], text=kwargs[text_arg])
+                        token, draft_id=kwargs[draft_arg], text=kwargs[text_arg], message_id=kwargs["message_id"])
                 result = fn(self, **kwargs)
             except (ToolRefused, ApprovalError, PolicyError) as e:
                 rt.audit.record(user=rt.user, tool=name, inputs=inputs,

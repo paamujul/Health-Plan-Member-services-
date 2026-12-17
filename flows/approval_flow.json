@@ -48,6 +48,27 @@
               },
               "draft_hash": {
                 "type": "string"
+              },
+              "sender": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "sender_json": {
+                "type": "string"
+              },
+              "subject_json": {
+                "type": "string"
+              },
+              "question_json": {
+                "type": "string"
+              },
+              "draft_json": {
+                "type": "string"
               }
             }
           }
@@ -115,7 +136,7 @@
                 "location": "Channel",
                 "recipient/groupId": "@parameters('teamId')",
                 "recipient/channelId": "@parameters('channelId')",
-                "body/messageBody": "{\"type\": \"AdaptiveCard\", \"version\": \"1.4\", \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\", \"body\": [{\"type\": \"TextBlock\", \"weight\": \"Bolder\", \"size\": \"Medium\", \"text\": \"Grievance: supervisor review (no AI draft)\"}, {\"type\": \"TextBlock\", \"wrap\": true, \"isSubtle\": true, \"text\": \"Email: @{triggerBody()?['message_id']}\"}, {\"type\": \"TextBlock\", \"wrap\": true, \"text\": \"Route to a supervisor now. Check the regulatory response deadline.\"}]}",
+                "body/messageBody": "{\"type\": \"AdaptiveCard\", \"version\": \"1.4\", \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\", \"body\": [{\"type\": \"TextBlock\", \"weight\": \"Bolder\", \"size\": \"Medium\", \"text\": \"Grievance: supervisor review (no AI draft)\"}, {\"type\": \"RichTextBlock\", \"inlines\": [{\"type\": \"TextRun\", \"text\": \"From: \", \"weight\": \"Bolder\"}, {\"type\": \"TextRun\", \"text\": \"@{triggerBody()?['sender_json']}\"}]}, {\"type\": \"RichTextBlock\", \"inlines\": [{\"type\": \"TextRun\", \"text\": \"Subject: \", \"weight\": \"Bolder\"}, {\"type\": \"TextRun\", \"text\": \"@{triggerBody()?['subject_json']}\"}]}, {\"type\": \"RichTextBlock\", \"inlines\": [{\"type\": \"TextRun\", \"text\": \"Member wrote: \", \"weight\": \"Bolder\"}, {\"type\": \"TextRun\", \"text\": \"@{triggerBody()?['question_json']}\"}]}, {\"type\": \"TextBlock\", \"wrap\": true, \"text\": \"Route to a supervisor now. Check the regulatory response deadline.\"}]}",
                 "body/updateMessage": "Decision recorded."
               }
             }
@@ -135,7 +156,7 @@
                   "location": "Channel",
                   "recipient/groupId": "@parameters('teamId')",
                   "recipient/channelId": "@parameters('channelId')",
-                  "body/messageBody": "{\"type\": \"AdaptiveCard\", \"version\": \"1.4\", \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\", \"body\": [{\"type\": \"TextBlock\", \"weight\": \"Bolder\", \"size\": \"Medium\", \"text\": \"Draft reply for approval\"}, {\"type\": \"TextBlock\", \"wrap\": true, \"isSubtle\": true, \"text\": \"Email: @{triggerBody()?['message_id']}\"}, {\"type\": \"Input.Text\", \"id\": \"text\", \"isMultiline\": true, \"value\": \"@{triggerBody()?['draft']}\", \"label\": \"Reply (edit before approving)\"}, {\"type\": \"TextBlock\", \"wrap\": true, \"size\": \"Small\", \"text\": \"Sources: @{body('Join_citations')}\"}, {\"type\": \"Input.Text\", \"id\": \"reason\", \"label\": \"Reject reason (only if rejecting)\"}], \"actions\": [{\"type\": \"Action.Submit\", \"title\": \"Approve\", \"style\": \"positive\", \"data\": {\"action\": \"approve\"}}, {\"type\": \"Action.Submit\", \"title\": \"Edit & approve\", \"data\": {\"action\": \"edit\"}}, {\"type\": \"Action.Submit\", \"title\": \"Reject\", \"style\": \"destructive\", \"data\": {\"action\": \"reject\"}}]}",
+                  "body/messageBody": "{\"type\": \"AdaptiveCard\", \"version\": \"1.4\", \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\", \"body\": [{\"type\": \"TextBlock\", \"weight\": \"Bolder\", \"size\": \"Medium\", \"text\": \"Draft reply for approval\"}, {\"type\": \"RichTextBlock\", \"inlines\": [{\"type\": \"TextRun\", \"text\": \"From: \", \"weight\": \"Bolder\"}, {\"type\": \"TextRun\", \"text\": \"@{triggerBody()?['sender_json']}\"}]}, {\"type\": \"RichTextBlock\", \"inlines\": [{\"type\": \"TextRun\", \"text\": \"Subject: \", \"weight\": \"Bolder\"}, {\"type\": \"TextRun\", \"text\": \"@{triggerBody()?['subject_json']}\"}]}, {\"type\": \"RichTextBlock\", \"inlines\": [{\"type\": \"TextRun\", \"text\": \"Member wrote: \", \"weight\": \"Bolder\"}, {\"type\": \"TextRun\", \"text\": \"@{triggerBody()?['question_json']}\"}]}, {\"type\": \"Input.Text\", \"id\": \"text\", \"isMultiline\": true, \"value\": \"@{triggerBody()?['draft_json']}\", \"label\": \"Reply (edit before approving)\"}, {\"type\": \"TextBlock\", \"wrap\": true, \"size\": \"Small\", \"text\": \"Sources: @{body('Join_citations')}\"}, {\"type\": \"Input.Text\", \"id\": \"reason\", \"label\": \"Reject reason (only if rejecting)\"}], \"actions\": [{\"type\": \"Action.Submit\", \"title\": \"Approve\", \"style\": \"positive\", \"data\": {\"action\": \"approve\"}}, {\"type\": \"Action.Submit\", \"title\": \"Edit & approve\", \"data\": {\"action\": \"edit\"}}, {\"type\": \"Action.Submit\", \"title\": \"Reject\", \"style\": \"destructive\", \"data\": {\"action\": \"reject\"}}]}",
                   "body/updateMessage": "Decision recorded."
                 }
               }

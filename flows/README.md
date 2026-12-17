@@ -28,3 +28,7 @@ connector-field mismatches on first import. Build or repair it in the flow desig
 ## Test (mock backend, no Teams needed)
     curl -X POST $HOST/approval/callback -H "x-flow-key: $FLOW_SHARED_KEY" -H 'Content-Type: application/json' \
       -d '{"draft_id":"d1","decision":"approve","approver":"staff@plan.org","text":"Yes, $30 copay (SBC p.2)."}'
+
+## Card contents
+The cards show the member's sender, subject and question, so they contain PHI. Use the `*_json` fields from the
+trigger inside the card JSON; they are escaped. Never insert the raw fields.

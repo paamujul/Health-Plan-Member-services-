@@ -59,7 +59,7 @@ def test_full_approval_flow_over_rest(ctx):
 def test_wrong_recipient_refused_and_spends_token(ctx):
     c, _ = ctx
     d = c.post("/approvals", headers=H, json={"message_id": "m1", "draft": "Yes.",
-               "citations": [{"doc": "a.pdf", "page": 1}]}).json()["draft_id"]
+               "citations": [{"doc": "Silver-PPO-SBC.pdf", "page": 2}]}).json()["draft_id"]
     c.post("/approval/callback", headers={"x-flow-key": "flowkey"},
            json={"draft_id": d, "decision": "approve", "approver": "s@plan.org", "text": "Yes."})
     tok = c.get(f"/approvals/{d}", headers=H).json()["approval_token"]

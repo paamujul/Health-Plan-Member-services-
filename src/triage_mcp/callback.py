@@ -8,6 +8,7 @@ import os
 from fastapi import APIRouter, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
+from .approval import ApprovalError
 from .guard import Runtime
 from .runtime import build_tools
 
@@ -37,7 +38,12 @@ def make_router(rt: Runtime) -> APIRouter:
             return {"status": "rejected"}
         if d.decision not in ("approve", "edit") or not d.text:
             raise HTTPException(400, "approve/edit need the final text")
-        token = rt.approvals.mint(draft_id=d.draft_id, text=d.text, approver=d.approver)
+        try:
+            token = rt.approvals.mint(draft_id=d.draft_id, text=d.text, approver=d.approver)
+        except ApprovalError as e:
+            rt.audit.record(user=rt.user, tool="teams_decision", inputs={"draft_id": d.draft_id},
+                            result="refused", approver=d.approver, detail=str(e))
+            raise HTTPException(404, str(e)) from e
         rt.approvals.record_decision(d.draft_id, d.decision, d.approver, text=d.text, token=token)
         rt.audit.record(user=rt.user, tool="teams_decision", inputs={"draft_id": d.draft_id},
                         result=d.decision, approver=d.approver)
