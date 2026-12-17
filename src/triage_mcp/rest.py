@@ -20,7 +20,7 @@ _tools, _rt = build_tools()
 
 app = FastAPI(
     title="Member Inquiry Triage",
-    version="1.0.0",
+    version="1.1.1",
     description="Triage member emails and draft cited replies. Nothing is sent without human approval in Teams.",
     servers=[{"url": os.environ.get("PUBLIC_URL", "https://YOUR-HOST")}],
     docs_url=None, redoc_url=None,
