@@ -42,6 +42,10 @@ class MockBackend:
         return [m for m in self.messages.values()
                 if q in m["subject"].lower() or q in m["body"].lower()][:top]
 
+    def list_received(self, start, end):
+        # Demo fixtures carry no "received" time, so they count for any day.
+        return [m for m in self.messages.values() if start <= m.get("received", start) < end]
+
     def get_message(self, message_id):
         return self.messages[message_id]
 

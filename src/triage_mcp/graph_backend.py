@@ -79,6 +79,22 @@ class GraphBackend:
         return [{"id": m["id"], "subject": m.get("subject", ""),
                  "from": m["from"]["emailAddress"]["address"], "body": ""} for m in r.json()["value"]]
 
+    def list_received(self, start: str, end: str) -> list[dict]:
+        """Every inbox message received in [start, end), with the full text body so triage sees all of it."""
+        url = f"{GRAPH}/users/{self._mb}/mailFolders/inbox/messages"
+        params = {"$filter": f"receivedDateTime ge {start} and receivedDateTime lt {end}",
+                  "$top": 100, "$select": "id,subject,body"}
+        out: list[dict] = []
+        while url:
+            data = self._request("GET", url, params=params,
+                                 headers={"Prefer": 'outlook.body-content-type="text"'}).json()
+            out += [{"id": m["id"], "subject": m.get("subject", ""), "body": m["body"]["content"]}
+                    for m in data["value"]]
+            url, params = data.get("@odata.nextLink"), None
+            if url and not url.startswith(GRAPH + "/"):
+                raise GraphError("unexpected paging link")  # never send the token elsewhere
+        return out
+
     def get_message(self, message_id: str) -> dict:
         mid = _check_id(message_id)
         r = self._request("GET", f"{GRAPH}/users/{self._mb}/messages/{mid}",

@@ -28,7 +28,10 @@ class Tools:
 
     @guarded("search_sharepoint_docs")
     def search_sharepoint_docs(self, query: str) -> dict:
-        return self.backend.retriever.search(query, self.rt.settings.min_retrieval_score)
+        result = self.backend.retriever.search(query, self.rt.settings.min_retrieval_score)
+        if not result["answerable"] and self.rt.events:
+            self.rt.events.record_gap(query)
+        return result
 
     @guarded("post_teams_approval")
     def post_teams_approval(self, message_id: str, draft: str, citations: list,
@@ -47,6 +50,8 @@ class Tools:
         card_id = self.backend.post_card({
             "kind": kind, "draft_id": draft_id, "message_id": message_id,
             "draft": draft, "citations": citations, "draft_hash": text_hash(draft)})
+        if self.rt.events:
+            self.rt.events.record_draft(draft_id, message_id, kind, triage["category"])
         if triage["outlook_tag"]:
             self.backend.tag_message(message_id, triage["outlook_tag"])
         return {"card_id": card_id, "draft_id": draft_id, "kind": kind,

@@ -20,3 +20,5 @@ MCP server (Python) that triages a health plan's shared inbox, drafts cited repl
     TRIAGE_APPROVAL_SECRET=$(openssl rand -hex 32) triage-mcp
 
 See `docs/tool-cards/` and `infra/`.
+
+Daily report: see [docs/daily-report.md](docs/daily-report.md).

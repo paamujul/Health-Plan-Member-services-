@@ -7,6 +7,7 @@ from .approval import ApprovalService
 from .audit import AuditLog
 from .backends import MockBackend
 from .config import load_routing, load_settings
+from .events import EventStore
 from .guard import Runtime
 from .tools import Tools
 
@@ -35,5 +36,6 @@ def build_tools() -> tuple[Tools, Runtime]:
     else:
         backend = MockBackend()
     rt = Runtime(settings=settings, audit=AuditLog(settings.audit_log_path, sinks), approvals=approvals,
-                 config_path=os.environ.get("TRIAGE_CONFIG", "config/settings.yaml"))
+                 config_path=os.environ.get("TRIAGE_CONFIG", "config/settings.yaml"),
+                 events=EventStore(settings.state_db))
     return Tools(rt, backend, routing), rt

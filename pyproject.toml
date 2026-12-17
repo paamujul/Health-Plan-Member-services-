@@ -10,6 +10,7 @@ dev = ["pytest>=8", "ruff>=0.5"]
 
 [project.scripts]
 triage-mcp = "triage_mcp.server:main"
+triage-report = "triage_mcp.report:main"
 
 [build-system]
 requires = ["hatchling"]

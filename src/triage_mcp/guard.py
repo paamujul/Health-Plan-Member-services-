@@ -24,6 +24,7 @@ class Runtime:
     user: str = "agent"
     config_path: str = ""  # when set, the settings file is re-read so the kill switch works without a restart
     _seen: tuple = field(default=(), repr=False)
+    events: object = None  # EventStore for the daily report; None = don't record
 
     def effective(self) -> Settings:
         """Current settings. Editing the config can only TIGHTEN a running server (kill_switch or read_only
