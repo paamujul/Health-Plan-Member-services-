@@ -54,8 +54,20 @@ def save_report_to_onedrive(date: str, content: str) -> dict:
     return _tools.save_report_to_onedrive(date=date, content=content)
 
 
+def _arg(name: str, default: str) -> str:
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
 def main() -> None:
-    mcp.run(transport="streamable-http" if "--http" in sys.argv else "stdio")
+    if "--http" not in sys.argv:
+        mcp.run(transport="stdio")
+        return
+    # Network transport: refuse to start unauthenticated, and bind to localhost unless told otherwise.
+    import uvicorn
+
+    from .http_auth import BearerAuthMiddleware, load_key
+    app = BearerAuthMiddleware(mcp.streamable_http_app(), load_key())
+    uvicorn.run(app, host=_arg("--host", "127.0.0.1"), port=int(_arg("--port", "8001")))
 
 
 if __name__ == "__main__":

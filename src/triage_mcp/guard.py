@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import functools
-from dataclasses import dataclass
+import os
+from dataclasses import dataclass, field, replace
 from typing import Callable
 
 from .approval import ApprovalError, ApprovalService
 from .audit import AuditLog
-from .config import Settings
+from .config import Settings, load_settings
 from .policy import PolicyError
 
 
@@ -21,6 +22,26 @@ class Runtime:
     audit: AuditLog
     approvals: ApprovalService
     user: str = "agent"
+    config_path: str = ""  # when set, the settings file is re-read so the kill switch works without a restart
+    _seen: tuple = field(default=(), repr=False)
+
+    def effective(self) -> Settings:
+        """Current settings. Editing the config can only TIGHTEN a running server (kill_switch or read_only
+        true). Loosening needs a restart, and an unreadable or invalid config fails closed."""
+        if not self.config_path:
+            return self.settings
+        try:
+            st = os.stat(self.config_path)
+            stamp = (st.st_mtime_ns, st.st_size)
+            if stamp != self._seen:
+                fresh = load_settings(self.config_path)
+                self.settings = replace(self.settings,
+                                        kill_switch=self.settings.kill_switch or fresh.kill_switch,
+                                        read_only=self.settings.read_only or fresh.read_only)
+                self._seen = stamp
+        except Exception:  # missing, half-written or invalid file: refuse now, recover when it is fixed
+            return replace(self.settings, kill_switch=True)
+        return self.settings
 
 
 def guarded(name: str, *, writes: bool = False, needs_token: bool = False,
@@ -33,9 +54,10 @@ def guarded(name: str, *, writes: bool = False, needs_token: bool = False,
             approver = None
             inputs = {k: v for k, v in kwargs.items() if k != "approval_token"}
             try:
-                if rt.settings.kill_switch:
+                cfg = rt.effective()
+                if cfg.kill_switch:
                     raise ToolRefused("kill switch is on; all tools are disabled")
-                if writes and rt.settings.read_only:
+                if writes and cfg.read_only:
                     raise ToolRefused("server is in read-only mode")
                 if needs_token:
                     token = kwargs.pop("approval_token", None)

@@ -34,5 +34,6 @@ def build_tools() -> tuple[Tools, Runtime]:
             sinks.append(sink)
     else:
         backend = MockBackend()
-    rt = Runtime(settings=settings, audit=AuditLog(settings.audit_log_path, sinks), approvals=approvals)
+    rt = Runtime(settings=settings, audit=AuditLog(settings.audit_log_path, sinks), approvals=approvals,
+                 config_path=os.environ.get("TRIAGE_CONFIG", "config/settings.yaml"))
     return Tools(rt, backend, routing), rt

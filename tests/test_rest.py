@@ -14,6 +14,7 @@ def ctx(monkeypatch, tmp_path):
     from triage_mcp import callback, rest
     importlib.reload(callback); importlib.reload(rest)
     from dataclasses import replace
+    rest._rt.config_path = ""  # a running server can only be tightened from the file; tests set state directly
     rest._rt.settings = replace(rest._rt.settings, read_only=False)
     rest._rt.audit.path = tmp_path / "a.jsonl"
     return TestClient(rest.app), rest

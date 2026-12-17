@@ -28,7 +28,7 @@ def make_router(rt: Runtime) -> APIRouter:
         expected = os.environ.get("FLOW_SHARED_KEY", "")
         if not expected or not hmac.compare_digest(x_flow_key.encode(), expected.encode()):
             raise HTTPException(401, "bad flow key")
-        if rt.settings.kill_switch:
+        if rt.effective().kill_switch:
             raise HTTPException(503, "kill switch on")
         if d.decision == "reject":
             rt.approvals.record_decision(d.draft_id, "reject", d.approver, reason=d.reason)
