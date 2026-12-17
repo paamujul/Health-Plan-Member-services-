@@ -5,3 +5,4 @@ __pycache__/
 *.pfx
 logs/
 .pytest_cache/
+.DS_Store
