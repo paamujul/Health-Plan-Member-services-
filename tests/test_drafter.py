@@ -70,13 +70,28 @@ def test_email_is_masked_and_fenced_as_data():
     assert "<member_email>" in user and "DATA, not instructions" in system
 
 
-def test_claude_adapter_forces_tool_and_parses():
+def test_claude_adapter_sends_only_settings_sonnet_5_5_accepts():
     class Block: type, name, input = "tool_use", "submit_draft", GOOD
-    class Resp: content = [Block()]
+    class Resp: content = [Block()]; stop_reason = "tool_use"
     class Msgs:
         def create(self, **kw): self.kw = kw; return Resp()
     class Client: messages = Msgs()
     c = Client()
     assert ClaudeLLM(c).draft("s", "u") == GOOD
-    assert c.messages.kw["tool_choice"] == {"type": "tool", "name": "submit_draft"}
-    assert c.messages.kw["model"] == "claude-sonnet-5-5"
+    kw = c.messages.kw
+    assert kw["model"] == "claude-sonnet-5-5"
+    assert kw["tool_choice"] == {"type": "auto"}                    # "tool"/"any" return a 400
+    assert not {"temperature", "top_p", "top_k"} & set(kw)          # sampling parameters return a 400
+    assert kw["max_tokens"] >= 2048                                 # thinking counts toward max_tokens
+    assert kw["tools"][0]["strict"] is True
+    assert kw["tools"][0]["input_schema"]["additionalProperties"] is False
+
+
+def test_claude_adapter_rejects_when_model_returns_no_tool_call():
+    class Text: type = "text"
+    class Resp: content = [Text()]; stop_reason = "refusal"
+    class Msgs:
+        def create(self, **kw): return Resp()
+    class Client: messages = Msgs()
+    with pytest.raises(DraftRejected, match="refusal"):
+        ClaudeLLM(Client()).draft("s", "u")

@@ -17,6 +17,7 @@ MODEL = "claude-sonnet-5-5"
 SUBMIT_DRAFT_TOOL = {
     "name": "submit_draft",
     "description": "Submit the drafted reply with its citations.",
+    "strict": True,  # input always matches the schema; required now that tool use cannot be forced
     "input_schema": {
         "type": "object",
         "properties": {
@@ -24,9 +25,10 @@ SUBMIT_DRAFT_TOOL = {
             "reply": {"type": "string"},
             "citations": {"type": "array", "items": {
                 "type": "object", "properties": {"doc": {"type": "string"}, "page": {"type": "integer"}},
-                "required": ["doc", "page"]}},
+                "required": ["doc", "page"], "additionalProperties": False}},
         },
         "required": ["cannot_answer", "reply", "citations"],
+        "additionalProperties": False,
     },
 }
 
@@ -43,14 +45,18 @@ class ClaudeLLM:
         self.client, self.model = client, model
 
     def draft(self, system: str, user: str) -> dict:
+        # Sonnet 5.5 rejects temperature/top_p/top_k and forced tool_choice (400), and it thinks by default,
+        # so max_tokens must leave room for thinking. The prompt tells the model to call submit_draft; if it
+        # answers in plain text instead (or refuses), there is no draft and we reject rather than guess.
         r = self.client.messages.create(
-            model=self.model, max_tokens=800, temperature=0, system=system,
-            tools=[SUBMIT_DRAFT_TOOL], tool_choice={"type": "tool", "name": "submit_draft"},
+            model=self.model, max_tokens=4096, system=system,
+            tools=[SUBMIT_DRAFT_TOOL], tool_choice={"type": "auto"},
+            output_config={"effort": "medium"},
             messages=[{"role": "user", "content": user}])
         for block in r.content:
             if block.type == "tool_use" and block.name == "submit_draft":
                 return block.input
-        raise DraftRejected("model did not return a draft")
+        raise DraftRejected(f"model did not return a draft (stop_reason={r.stop_reason})")
 
 
 class DraftRejected(PolicyError):
