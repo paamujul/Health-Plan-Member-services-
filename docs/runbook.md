@@ -25,6 +25,8 @@ Put TLS in front of anything reachable from a network. The servers speak plain H
 | `kill_switch` | `true`: every tool refuses |
 | `read_only` | `true` (default): no sending, no saving reports |
 | `approval_ttl_seconds` | how long an approval token lives, 900 by default |
+| `grievance_check` | `false` (default). `true`: Claude re-reads each email the keyword rules call draftable and can only escalate it to a supervisor. Needs `ANTHROPIC_API_KEY`; the server will not start without it. Sends masked email text to Anthropic. Loosening this needs a restart; if the model is down, drafting and sending are refused until it is back (escalating to a supervisor still works) |
+| `grievance_model` | model used for that check, `claude-sonnet-5-5` by default |
 | `state_db`, `audit_log_path` | where approvals and the audit log are kept |
 | `ops_site`, `audit_list_name` | SharePoint audit list; empty `ops_site` turns the mirror off |
 

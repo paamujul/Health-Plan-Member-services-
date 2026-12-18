@@ -25,6 +25,9 @@ class Settings:
     ops_site: str = ""  # site holding the audit list and reports (write access); empty = no SharePoint mirror
     audit_list_name: str = "Triage Audit Log"
     min_retrieval_score: float = 0.25
+    # Second check for grievances by Claude. Off by default: it sends masked email text to the model vendor.
+    grievance_check: bool = False
+    grievance_model: str = "claude-sonnet-5-5"
 
 
 @dataclass(frozen=True)

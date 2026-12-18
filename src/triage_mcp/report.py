@@ -13,7 +13,6 @@ import sys
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
-from .classifier import classify
 from .guard import ToolRefused
 from .pii import mask_text
 from .tools import Tools
@@ -42,7 +41,8 @@ def build_report(tools: Tools, day: date, now: datetime | None = None) -> str:
     end = start + timedelta(days=1)
 
     mail = tools.backend.list_received(start.strftime("%Y-%m-%dT%H:%M:%SZ"), end.strftime("%Y-%m-%dT%H:%M:%SZ"))
-    counts = Counter(classify(f"{m['subject']} {m['body']}", tools.routing)["category"] for m in mail)
+    # check=False: the report reads saved second-check verdicts but never calls the model itself.
+    counts = Counter(tools._triage(m, check=False)["category"] for m in mail)
     rt.audit.record(user=rt.user, tool="daily_report", inputs={"date": day.isoformat()},
                     result="ok", detail=f"read {len(mail)} messages")
 

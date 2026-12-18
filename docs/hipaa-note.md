@@ -30,6 +30,7 @@ Not assumed here: check each against the actual contract.
 |---|---|
 | Microsoft 365 (Exchange, SharePoint, Teams, Power Automate, Azure Key Vault) | Is a business associate agreement in place, and are these services in scope? |
 | Anthropic (Claude) | Is there a BAA for the product used? The default consumer plan is not the same as an enterprise or API agreement |
+| Anthropic, grievance check | With `grievance_check: true` the first 4,000 characters of every draftable email (masked, so names and free text still go) are sent to the model, in addition to the drafter. The same agreement question applies, and the answer is saved in `state.db` with a short reason |
 | OpenAI (Custom GPT) | A Custom GPT sends email text to OpenAI. Is there a BAA that covers the plan used? The default plan does not |
 | Copilot Studio | Which tenant, which data boundary, which agreement? |
 | Hosting for the servers | Who runs the host, and is a BAA needed? |

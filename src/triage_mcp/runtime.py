@@ -38,4 +38,8 @@ def build_tools() -> tuple[Tools, Runtime]:
     rt = Runtime(settings=settings, audit=AuditLog(settings.audit_log_path, sinks), approvals=approvals,
                  config_path=os.environ.get("TRIAGE_CONFIG", "config/settings.yaml"),
                  events=EventStore(settings.state_db))
-    return Tools(rt, backend, routing), rt
+    checker = None
+    if settings.grievance_check:
+        from .escalation import GrievanceChecker
+        checker = GrievanceChecker(model=settings.grievance_model)  # no API key: refuses to start
+    return Tools(rt, backend, routing, checker), rt

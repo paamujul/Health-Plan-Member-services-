@@ -24,6 +24,8 @@ class EventStore:
             self._db.execute("CREATE TABLE IF NOT EXISTS drafts (draft_id TEXT PRIMARY KEY, message_id TEXT, "
                              "kind TEXT, category TEXT, created TEXT)")
             self._db.execute("CREATE TABLE IF NOT EXISTS gaps (created TEXT, query TEXT)")
+            self._db.execute("CREATE TABLE IF NOT EXISTS escalations (message_id TEXT PRIMARY KEY, "
+                             "grievance INTEGER, reason TEXT, created TEXT)")
 
     def record_draft(self, draft_id: str, message_id: str, kind: str, category: str, created: str = "") -> None:
         with self._lock, self._db:
@@ -33,6 +35,19 @@ class EventStore:
     def record_gap(self, query: str, created: str = "") -> None:
         with self._lock, self._db:
             self._db.execute("INSERT INTO gaps VALUES (?,?)", (created or now_iso(), mask_text(query)[:300]))
+
+    def record_escalation(self, message_id: str, grievance: bool, reason: str) -> None:
+        """Remember the second check's verdict so every later call about this email agrees with it.
+        A verdict is only ever written once: an escalation can never be undone by a later answer."""
+        with self._lock, self._db:
+            self._db.execute("INSERT OR IGNORE INTO escalations VALUES (?,?,?,?)",
+                             (message_id, int(grievance), reason, now_iso()))
+
+    def get_escalation(self, message_id: str) -> dict | None:
+        with self._lock:
+            row = self._db.execute("SELECT grievance, reason FROM escalations WHERE message_id=?",
+                                   (message_id,)).fetchone()
+        return None if row is None else {"grievance": bool(row[0]), "reason": row[1]}
 
     def drafts(self, kind: str) -> list[dict]:
         with self._lock:
