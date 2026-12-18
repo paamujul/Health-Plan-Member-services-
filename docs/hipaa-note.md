@@ -1,7 +1,7 @@
 # HIPAA note
 
 **This is an engineering note, not legal advice and not a compliance statement.** A health plan using this must
-get its privacy and security officers and counsel to review it. Status: v1.1.1, never run against real data.
+get its privacy and security officers and counsel to review it. Status: v1.2.0, never run against real data.
 
 **Do not use it with real member data until the tenant tests are done and your privacy and security officers have reviewed it. No High finding is open in [threat-model.md](threat-model.md), but F4 is only mitigated.**
 This repository must contain sample data only.

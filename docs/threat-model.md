@@ -1,6 +1,6 @@
 # Threat model
 
-Status: v1.1.1. A design review of the code, not a penetration test. No live tenant has been tested.
+Status: v1.2.0. A design review of the code, not a penetration test. No live tenant has been tested.
 
 **No High finding is open, but nothing has been run in a real tenant. Do not use this with real member data until the tenant tests in the README are done and your privacy and security officers have reviewed [hipaa-note.md](hipaa-note.md).**
 

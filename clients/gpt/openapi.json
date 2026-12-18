@@ -3,7 +3,7 @@
   "info": {
     "title": "Member Inquiry Triage",
     "description": "Triage member emails and draft cited replies. Nothing is sent without human approval in Teams.",
-    "version": "1.1.1"
+    "version": "1.2.0"
   },
   "servers": [
     {

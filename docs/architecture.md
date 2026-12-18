@@ -1,6 +1,6 @@
 # Architecture
 
-Status: v1.1.1. Runs end to end in mock mode. Microsoft 365 connections are not yet verified against a live tenant.
+Status: v1.2.0. Runs end to end in mock mode. Microsoft 365 connections are not yet verified against a live tenant.
 
 ## Components
 
