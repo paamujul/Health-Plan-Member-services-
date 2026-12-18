@@ -63,7 +63,8 @@ class Tools:
             **{f"{k}_json": json.dumps(v)[1:-1] for k, v in shown.items()}})
         if self.rt.events:
             self.rt.events.record_draft(draft_id, message_id, kind, triage["category"])
-        if triage["outlook_tag"]:
+        # Tagging changes the mailbox, so it follows read-only mode. The card itself only asks a human.
+        if triage["outlook_tag"] and not self.rt.effective().read_only:
             self.backend.tag_message(message_id, triage["outlook_tag"])
         return {"card_id": card_id, "draft_id": draft_id, "kind": kind,
                 "status": "awaiting_human_decision"}

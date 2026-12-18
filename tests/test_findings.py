@@ -64,6 +64,29 @@ def test_f2_card_carries_the_email_safely_escaped(tmp_path):
         assert json.loads(f'"{card[key + "_json"]}"') == card[key]
 
 
+def test_f7_read_only_never_tags_the_mailbox_but_still_posts_the_card(tmp_path):
+    tools, rt, be = make(tmp_path)
+    rt.settings = Settings(read_only=True, audit_log_path=rt.settings.audit_log_path)
+    r = tools.post_teams_approval(message_id="m1", draft="Yes, $30 copay.", citations=CITE)
+    assert r["status"] == "awaiting_human_decision" and len(be.cards) == 1
+    assert be.tags == {}
+
+
+def test_f7_normal_mode_still_tags(tmp_path):
+    tools, _, be = make(tmp_path)
+    tools.post_teams_approval(message_id="m1", draft="Yes, $30 copay.", citations=CITE)
+    assert be.tags == {"m1": "Triage: Benefits"}
+
+
+def test_f7_read_only_tightened_live_stops_tagging(tmp_path):
+    tools, rt, be = make(tmp_path)
+    cfg = tmp_path / "s.yaml"
+    cfg.write_text("read_only: true\n")
+    rt.config_path = str(cfg)
+    tools.post_teams_approval(message_id="m1", draft="Yes, $30 copay.", citations=CITE)
+    assert be.tags == {}
+
+
 def test_f2_flow_cards_show_sender_subject_and_question():
     flow = open("flows/approval_flow.json").read()
     for name in ("card_reply_approval", "card_supervisor"):

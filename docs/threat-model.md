@@ -64,7 +64,7 @@ flowchart TB
 
   ATT -.->|"prompt injection, evasive wording: F6, F8"| MAIL
   AI -.->|"unsupported claims: see Fixed, F3"| CHECKS
-  CHECKS -.->|"wrong plan, tags in read-only: F5, F7"| SBC
+  CHECKS -.->|"wrong plan: F5"| SBC
   CARD -.->|"long email cut off: see Fixed, F2"| STAFF
   THIEF -.->|"forged approval, flooding: F4, F12"| CB
   LOCAL -.->|"tokens, PII, log edits: F9, F10, F11"| DATA
@@ -80,7 +80,6 @@ flowchart TB
 | F4 | **High** | Anyone holding `FLOW_SHARED_KEY` can approve any text, under any approver name, for any draft that was posted. | Authenticate the flow with Entra ID; restrict by network. |
 | F5 | **High** for real plans | Search covers all SBC files with no notion of which plan the member has, so another plan's benefits can be quoted. | Identify the member's plan and filter documents by it. |
 | F6 | Medium | Grievance detection is keywords only. A complaint worded differently is treated as draftable. | Add an LLM second check that can only escalate, never downgrade. |
-| F7 | Medium | `post_teams_approval` writes an Outlook category even in read-only mode. Reproduced. | Skip tagging when read-only. |
 | F8 | Medium | AI clients receive email bodies and addresses unmasked. | Use only providers under a BAA; mask what drafting does not need. |
 | F9 | Medium | PII masking is regex only and misses names and medical details, in logs, reports and the audit list. | Stop logging free text, or add entity detection. |
 | F10 | Medium | `state.db` holds live tokens and approved text unencrypted. An AI agent with shell access on the same host could also read `.env`. | Run the server as a separate user or host; restrict file permissions. |
@@ -94,6 +93,7 @@ flowchart TB
 | F1 | An approval could be used on another member's email | Token is bound to the email; unknown draft ids cannot be approved | |
 | F2 | The approver could not see the member's question | Card shows sender, subject and the first 1,500 characters | Long emails are cut off. The Teams and flow run history now hold this text, so restrict both |
 | F3 | Made-up citations were accepted | Citations must exist and every number must appear in a cited page | Does not check that a statement is true, or that a number written as a word is right |
+| F7 | `post_teams_approval` set an Outlook category even in read-only mode | Tagging now follows read-only mode, including when it is tightened live | In read-only mode emails are not tagged, so the inbox shows no triage labels |
 
 ## Controls in place
 
