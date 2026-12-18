@@ -4,7 +4,7 @@
 
 **Data it touches:** Sends one email as the shared mailbox.
 
-**What it will never do:** Never sends without a valid single-use approval token bound to the exact text. Never emails anyone but the original sender. Never sends for grievances. Never deletes mail.
+**What it will never do:** Never sends without a valid single-use approval token (from `check_approval`) bound to the exact approved text and to the email the draft was written for. The token expires after `approval_ttl_seconds` (15 minutes by default). Never emails anyone but the sender of that email. Never sends for grievances. Never deletes mail. A wrong text, email or recipient is refused and audited; a wrong text or email does not use up the token, a wrong recipient does.
 
 **Needs approval token:** yes | **Blocked in read-only mode:** yes
 
