@@ -9,6 +9,7 @@ from .backends import MockBackend
 from .config import load_routing, load_settings
 from .events import EventStore
 from .guard import Runtime
+from .plans import load_plans
 from .tools import Tools
 
 
@@ -42,4 +43,6 @@ def build_tools() -> tuple[Tools, Runtime]:
     if settings.grievance_check:
         from .escalation import GrievanceChecker
         checker = GrievanceChecker(model=settings.grievance_model)  # no API key: refuses to start
-    return Tools(rt, backend, routing, checker), rt
+    # Required, not optional: without it nothing would stop one plan's benefits being quoted to another's member.
+    plans = load_plans(os.path.dirname(os.environ.get("TRIAGE_CONFIG", "config/settings.yaml")) or "config")
+    return Tools(rt, backend, routing, checker, plans), rt

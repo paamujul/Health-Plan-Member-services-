@@ -11,12 +11,19 @@ from .config import Routing
 from .drafter import verify_citations
 from .escalation import CheckUnavailable
 from .guard import Runtime, guarded
+from .plans import PlanCatalog
 from .policy import PolicyError, check_draftable, check_reply_recipient
 
 
 class Tools:
-    def __init__(self, rt: Runtime, backend: Backend, routing: Routing, checker=None):
+    def __init__(self, rt: Runtime, backend: Backend, routing: Routing, checker=None, plans=None):
         self.rt, self.backend, self.routing, self.checker = rt, backend, routing, checker
+        # build_tools() always passes the real catalog. Without one (tests, demos) every document is one plan.
+        self.plans = plans or PlanCatalog.everything()
+
+    def _plan_for(self, m: dict):
+        """The plan the member's email names, or None when it cannot be told (see plans.py)."""
+        return self.plans.resolve(f"{m['subject']} {m['body']}")
 
     def _triage(self, m: dict, check: bool = True) -> dict:
         """Keyword rules first, then (if enabled) Claude's second check. The second check can only make the
@@ -60,11 +67,31 @@ class Tools:
         return {**m, "triage": self._triage(m)}
 
     @guarded("search_sharepoint_docs")
-    def search_sharepoint_docs(self, query: str) -> dict:
-        result = self.backend.retriever.search(query, self.rt.settings.min_retrieval_score)
+    def search_sharepoint_docs(self, query: str, message_id: str = "", plan: str = "") -> dict:
+        """Search the SBCs of ONE plan. Pass message_id for a member's email: the server then decides the plan
+        from that email and a `plan` argument must agree with it. Without message_id, `plan` (an id from
+        config/plans.yaml) is required unless there is only one plan."""
+        if message_id:
+            chosen = self._plan_for(self.backend.get_message(message_id))
+            if plan and chosen and plan != chosen.id:
+                raise PolicyError(f"email is about plan {chosen.id}, not {plan}")
+        else:
+            chosen = self.plans.get(plan) if plan else (self.plans.plans[0] if len(self.plans.plans) == 1 else None)
+            if plan and chosen is None:
+                raise ValueError(f"unknown plan {plan!r}; known: {[p.id for p in self.plans.plans]}")
+        if chosen is None:
+            return {"answerable": False, "results": [], "plan": None, "needs_plan": True,
+                    "message": "The member's plan is not clear from the email. Do not draft. Ask the member which "
+                               "plan they have or escalate to a supervisor.", "plans": self.plans.names()}
+        result = self.backend.retriever.search(self.plans.without_plan_names(query),
+                                               self.rt.settings.min_retrieval_score, docs=chosen.documents)
         if not result["answerable"] and self.rt.events:
             self.rt.events.record_gap(query)
-        return result
+        out = {**result, "plan": chosen.name}
+        missing = sorted(chosen.documents - {c.doc for c in self.backend.retriever.chunks}) if chosen.documents else []
+        if missing:  # a typo in plans.yaml or a PDF not uploaded: say so rather than look like "not covered"
+            out["warnings"] = [f"documents listed for this plan are not in the SBC library: {missing}"]
+        return out
 
     @guarded("post_teams_approval")
     def post_teams_approval(self, message_id: str, draft: str, citations: list,
@@ -81,8 +108,15 @@ class Tools:
             kind, draft, citations = "supervisor_escalation", "", []
         elif not citations:
             raise ValueError("a draft needs at least one citation (doc and page)")
+        plan = None
         if kind != "supervisor_escalation":
-            passages = [{"doc": c.doc, "page": c.page, "snippet": c.text} for c in self.backend.retriever.chunks]
+            # F5: the plan comes from the email, never from the caller, and only its documents may be cited.
+            plan = self._plan_for(m)
+            if plan is None:
+                raise PolicyError("the member's plan is not clear from the email; ask the member or escalate to a "
+                                  "supervisor")
+            passages = [{"doc": c.doc, "page": c.page, "snippet": c.text}
+                        for c in self.backend.retriever.chunks_for(plan.documents)]
             verify_citations(draft, citations, passages)
         draft_id = str(uuid.uuid4())
         if kind != "supervisor_escalation":
@@ -92,14 +126,14 @@ class Tools:
         shown = {"sender": m["from"], "subject": m["subject"][:200], "question": m["body"][:1500], "draft": draft}
         card_id = self.backend.post_card({
             "kind": kind, "draft_id": draft_id, "message_id": message_id,
-            "citations": citations, "draft_hash": text_hash(draft), **shown,
+            "citations": citations, "plan": plan.name if plan else "", "draft_hash": text_hash(draft), **shown,
             **{f"{k}_json": json.dumps(v)[1:-1] for k, v in shown.items()}})
         if self.rt.events:
             self.rt.events.record_draft(draft_id, message_id, kind, triage["category"])
         # Tagging changes the mailbox, so it follows read-only mode. The card itself only asks a human.
         if triage["outlook_tag"] and not self.rt.effective().read_only:
             self.backend.tag_message(message_id, triage["outlook_tag"])
-        return {"card_id": card_id, "draft_id": draft_id, "kind": kind,
+        return {"card_id": card_id, "draft_id": draft_id, "kind": kind, "plan": plan.name if plan else None,
                 "status": "awaiting_human_decision"}
 
     @guarded("check_approval")

@@ -22,7 +22,7 @@ class MockBackend:
     def __init__(self):
         self.messages = {
             "m1": {"id": "m1", "from": "alex@example.com", "subject": "PT coverage",
-                   "body": "Is physical therapy covered under my plan?"},
+                   "body": "Is physical therapy covered under my Silver PPO plan?"},
             "m2": {"id": "m2", "from": "sam@example.com", "subject": "Unacceptable",
                    "body": "This is unacceptable, I want to file a grievance about my denied claim."},
             "m3": {"id": "m3", "from": "jo@example.com", "subject": "Card",
@@ -31,6 +31,9 @@ class MockBackend:
         self.retriever = LocalRetriever([
             Chunk("Silver-PPO-SBC.pdf", 2, "Physical therapy is covered: $30 copay per visit, up to 30 visits per year, in-network."),
             Chunk("Silver-PPO-SBC.pdf", 1, "Annual deductible is $1,500 individual. Out-of-pocket maximum is $6,000."),
+            # A second plan with different numbers, so the demo shows why plans must be kept apart.
+            Chunk("Gold-HMO-SBC.pdf", 2, "Physical therapy is covered: $50 copay per visit, up to 20 visits per year, referral required."),
+            Chunk("Gold-HMO-SBC.pdf", 1, "Annual deductible is $500 individual. Out-of-pocket maximum is $4,000."),
         ])
         self.tags: dict[str, str] = {}
         self.cards: dict[str, dict] = {}

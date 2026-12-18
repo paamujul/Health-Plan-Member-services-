@@ -93,9 +93,9 @@ def get_email(message_id: str):
 
 
 @app.get("/documents/search", operation_id="searchPlanDocuments", dependencies=auth,
-         summary="Search plan SBC documents; returns doc, page, snippet or answerable=false")
-def search_docs(query: str):
-    return _tools.search_sharepoint_docs(query=query)
+         summary="Search the member's plan SBC documents; pass message_id; needs_plan=true means do not draft")
+def search_docs(query: str, message_id: str = "", plan: str = ""):
+    return _tools.search_sharepoint_docs(query=query, message_id=message_id, plan=plan)
 
 
 @app.post("/approvals", operation_id="requestApproval", dependencies=auth,

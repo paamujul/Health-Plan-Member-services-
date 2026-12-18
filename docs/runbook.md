@@ -30,6 +30,15 @@ Put TLS in front of anything reachable from a network. The servers speak plain H
 | `state_db`, `audit_log_path` | where approvals and the audit log are kept |
 | `ops_site`, `audit_list_name` | SharePoint audit list; empty `ops_site` turns the mirror off |
 
+## Plans (`config/plans.yaml`)
+
+Lists each plan, its names and aliases, and the SBC files that belong to it. The server will not start without it.
+- Every SBC file must be listed under exactly one plan. **A PDF that is not listed is never searched or cited.**
+- The plan is found from a plan name or alias in the member's email. If none is named, or two are, nothing is drafted and the agent is told `needs_plan`. Add the aliases members actually use ("my silver plan").
+- An alias or a file under two plans stops the server from starting.
+- A file named here but missing from the library shows up as a `warnings` entry on search results.
+- Changes need a restart.
+
 ## Turn it off
 
 1. **Stop all tools now:** set `kill_switch: true` and save. Running servers notice on the next call, no restart.
@@ -71,6 +80,8 @@ Rotate all of them at once if a laptop, `.env` file or log with secrets may have
 | Every tool says "kill switch is on" | switch is on, or the settings file is broken | check the file; see "Turn it off" |
 | `send_reply` says token expired | more than 15 minutes since approval | approve again in Teams |
 | `send_reply` says token is for a different email or already used | wrong `message_id`, or a retry | start from a new draft |
+| Search says `needs_plan`, or a draft is refused with "plan is not clear" | the email names no plan, or two | ask the member; add the alias to `plans.yaml` if members use another name for the plan |
+| A plan's searches find nothing and results carry `warnings` | a file named in `plans.yaml` is not in the SBC library (typo or not uploaded) | fix the name or upload the file |
 | Draft rejected: citation or figure | draft states something not on a cited page | fix the draft; do not loosen the check |
 | Card never appears in Teams | `TEAMS_FLOW_URL` wrong, or the flow is off | check the flow run history |
 | Approval never arrives | flow cannot reach the callback, or `FLOW_SHARED_KEY` differs | check the flow's HTTP step |

@@ -1,0 +1,14 @@
+# Which SBC documents belong to which plan. Searches and citations are limited to the member's plan.
+# - Every document must be listed under exactly one plan. A PDF in the SBC library that is not listed here is never used.
+# - A member's plan is found from the plan name or an alias in their email. If it is not found (or two plans
+#   are named) and there is more than one plan, nothing is drafted: a person has to find out the plan.
+# - An alias may belong to only one plan. The server refuses to start otherwise.
+plans:
+  - id: silver-ppo
+    name: Silver PPO
+    aliases: ["silver ppo", "silver plan"]
+    documents: ["Silver-PPO-SBC.pdf"]
+  - id: gold-hmo
+    name: Gold HMO
+    aliases: ["gold hmo", "gold plan"]
+    documents: ["Gold-HMO-SBC.pdf"]

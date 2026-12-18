@@ -24,9 +24,11 @@ def get_email(message_id: str) -> dict:
 
 
 @mcp.tool()
-def search_sharepoint_docs(query: str) -> dict:
-    """Search SBC documents. Returns doc, page and snippet, or answerable=false."""
-    return _tools.search_sharepoint_docs(query=query)
+def search_sharepoint_docs(query: str, message_id: str = "", plan: str = "") -> dict:
+    """Search the SBC documents of the member's plan. Always pass message_id of the email you are answering:
+    the server finds the plan from it. Returns doc, page and snippet, or answerable=false. needs_plan=true
+    means the plan is unclear: do not draft, ask the member or escalate."""
+    return _tools.search_sharepoint_docs(query=query, message_id=message_id, plan=plan)
 
 
 @mcp.tool()

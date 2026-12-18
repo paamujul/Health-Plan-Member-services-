@@ -119,7 +119,7 @@
     },
     "/documents/search": {
       "get": {
-        "summary": "Search plan SBC documents; returns doc, page, snippet or answerable=false",
+        "summary": "Search the member's plan SBC documents; pass message_id; needs_plan=true means do not draft",
         "operationId": "searchPlanDocuments",
         "parameters": [
           {
@@ -129,6 +129,26 @@
             "schema": {
               "type": "string",
               "title": "Query"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Message Id"
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Plan"
             }
           },
           {
