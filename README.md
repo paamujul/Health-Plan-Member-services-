@@ -23,5 +23,5 @@ See `docs/tool-cards/` and `infra/`.
 
 Daily report: see [docs/daily-report.md](docs/daily-report.md).
 
-Design: [architecture](docs/architecture.md) and [threat model](docs/threat-model.md). **Open High findings: do not use with real member data.**
+Design: [architecture](docs/architecture.md) and [threat model](docs/threat-model.md). **No High findings are open, but nothing has been run in a real tenant: do not use with real member data yet.**
 Operations: [runbook](docs/runbook.md), [HIPAA note](docs/hipaa-note.md), [tool cards](docs/tool-cards/).

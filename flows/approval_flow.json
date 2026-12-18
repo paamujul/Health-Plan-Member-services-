@@ -69,6 +69,9 @@
               },
               "draft_json": {
                 "type": "string"
+              },
+              "decision_key": {
+                "type": "string"
               }
             }
           }
@@ -177,6 +180,7 @@
                 },
                 "body": {
                   "draft_id": "@triggerBody()?['draft_id']",
+                  "decision_key": "@triggerBody()?['decision_key']",
                   "decision": "@body('Post_card_and_wait')?['data']?['action']",
                   "approver": "@body('Post_card_and_wait')?['responder']?['email']",
                   "text": "@coalesce(body('Post_card_and_wait')?['data']?['text'], '')",

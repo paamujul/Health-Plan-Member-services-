@@ -25,6 +25,7 @@ Put TLS in front of anything reachable from a network. The servers speak plain H
 | `kill_switch` | `true`: every tool refuses |
 | `read_only` | `true` (default): no sending, no saving reports |
 | `approval_ttl_seconds` | how long an approval token lives, 900 by default |
+| `approvers` | emails allowed to approve a draft, as Teams reports the person who clicked. **Required with the Graph backend** (the server will not start without it). Empty is for the offline demo only. Restart to change; to stop one person at once, turn the kill switch on or revoke their access to the Teams channel |
 | `grievance_check` | `false` (default). `true`: Claude re-reads each email the keyword rules call draftable and can only escalate it to a supervisor. Needs `ANTHROPIC_API_KEY`; the server will not start without it. Sends masked email text to Anthropic. Loosening this needs a restart; if the model is down, drafting and sending are refused until it is back (escalating to a supervisor still works) |
 | `grievance_model` | model used for that check, `claude-sonnet-5-5` by default |
 | `state_db`, `audit_log_path` | where approvals and the audit log are kept |
@@ -82,6 +83,9 @@ Rotate all of them at once if a laptop, `.env` file or log with secrets may have
 | `send_reply` says token is for a different email or already used | wrong `message_id`, or a retry | start from a new draft |
 | Search says `needs_plan`, or a draft is refused with "plan is not clear" | the email names no plan, or two | ask the member; add the alias to `plans.yaml` if members use another name for the plan |
 | A plan's searches find nothing and results carry `warnings` | a file named in `plans.yaml` is not in the SBC library (typo or not uploaded) | fix the name or upload the file |
+| Callback answers 403 "bad decision key" | the flow is not sending `decision_key` from the trigger payload, or it is from another draft | check the flow's HTTP step against `approval_flow.json` |
+| Callback answers 403 "approver is not on the approvers list" | the person is not in `approvers`, or Teams reports a different email than the one listed | add the address Teams shows; restart |
+| Callback answers 409 | the draft was already approved or rejected (or two clicks raced) | start from a new draft if it was decided wrongly |
 | Draft rejected: citation or figure | draft states something not on a cited page | fix the draft; do not loosen the check |
 | Card never appears in Teams | `TEAMS_FLOW_URL` wrong, or the flow is off | check the flow run history |
 | Approval never arrives | flow cannot reach the callback, or `FLOW_SHARED_KEY` differs | check the flow's HTTP step |

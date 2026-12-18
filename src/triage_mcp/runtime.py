@@ -6,7 +6,7 @@ import os
 from .approval import ApprovalService
 from .audit import AuditLog
 from .backends import MockBackend
-from .config import load_routing, load_settings
+from .config import ConfigError, load_routing, load_settings
 from .events import EventStore
 from .guard import Runtime
 from .plans import load_plans
@@ -20,6 +20,8 @@ def build_tools() -> tuple[Tools, Runtime]:
     approvals = ApprovalService(secret, settings.approval_ttl_seconds, settings.state_db)
     sinks = []
     if os.environ.get("TRIAGE_BACKEND", "mock") == "graph":
+        if not settings.approvers:
+            raise ConfigError("approvers must list who may approve drafts when TRIAGE_BACKEND=graph")
         from azure.identity import CertificateCredential
 
         from .audit_sink import SharePointAuditSink

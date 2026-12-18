@@ -59,12 +59,34 @@ class ApprovalService:
             raise ApprovalError("unknown draft id")
         return row[0]
 
+    def require_registered(self, draft_id: str) -> None:
+        """Raises ApprovalError unless post_teams_approval registered this draft."""
+        self._message_for(draft_id)
+
+    def decision_key(self, draft_id: str) -> str:
+        """A secret for ONE draft, sent to the flow inside the card payload and never to the AI client.
+        The callback must send it back, so the shared flow key alone cannot decide any draft (F4).
+        Derived, not stored: it cannot be guessed without the server's approval secret."""
+        return self._sign(f"decision-key|{draft_id}")
+
+    def check_decision_key(self, draft_id: str, key: str) -> None:
+        if not isinstance(key, str) or not hmac.compare_digest(key.encode(), self.decision_key(draft_id).encode()):
+            raise ApprovalError("bad decision key for this draft")
+
     def record_decision(self, draft_id: str, decision: str, approver: str,
                         text: str = "", token: str = "", reason: str = "") -> None:
+        """One decision per draft. A second one is refused, so a rejection cannot be turned into an approval."""
         with self._lock:
-            with self._db:
-                self._db.execute("INSERT OR REPLACE INTO decisions VALUES (?,?,?,?,?,?)",
-                                 (draft_id, decision, approver, text, token, reason))
+            try:
+                with self._db:
+                    self._db.execute("INSERT INTO decisions VALUES (?,?,?,?,?,?)",
+                                     (draft_id, decision, approver, text, token, reason))
+            except sqlite3.IntegrityError:
+                raise ApprovalError("this draft has already been decided") from None
+
+    def is_decided(self, draft_id: str) -> bool:
+        with self._lock:
+            return self._db.execute("SELECT 1 FROM decisions WHERE draft_id=?", (draft_id,)).fetchone() is not None
 
     def get_decision(self, draft_id: str) -> dict:
         with self._lock:

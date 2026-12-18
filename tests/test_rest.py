@@ -36,8 +36,13 @@ def test_grievance_flagged_and_escalated(ctx):
     assert r["kind"] == "supervisor_escalation"
 
 
+def card_key(rest, draft_id):
+    """What the flow does: it takes the decision key from the card payload it was sent."""
+    return next(v for v in rest._tools.backend.cards.values() if v["draft_id"] == draft_id)["decision_key"]
+
+
 def test_full_approval_flow_over_rest(ctx):
-    c, _ = ctx
+    c, rest = ctx
     d = c.post("/approvals", headers=H, json={"message_id": "m1", "draft": "Yes, $30 copay.",
                "citations": [{"doc": "Silver-PPO-SBC.pdf", "page": 2}]}).json()["draft_id"]
     assert c.get(f"/approvals/{d}", headers=H).json() == {"status": "pending"}
@@ -45,8 +50,13 @@ def test_full_approval_flow_over_rest(ctx):
     bad = {"message_id": "m1", "to": "alex@example.com", "draft_id": d, "body": "Yes, $30 copay.", "approval_token": "x"}
     assert c.post("/replies", headers=H, json=bad).status_code == 403
     # human clicks Approve in Teams -> flow calls callback
-    c.post("/approval/callback", headers={"x-flow-key": "flowkey"},
-           json={"draft_id": d, "decision": "approve", "approver": "staff@plan.org", "text": "Yes, $30 copay."})
+    r = c.post("/approval/callback", headers={"x-flow-key": "flowkey"},
+               json={"draft_id": d, "decision": "approve", "approver": "staff@plan.org", "text": "Yes, $30 copay."})
+    assert r.status_code == 403  # the flow key alone is not enough (F4)
+    r = c.post("/approval/callback", headers={"x-flow-key": "flowkey"},
+               json={"draft_id": d, "decision": "approve", "approver": "staff@plan.org", "text": "Yes, $30 copay.",
+                     "decision_key": card_key(rest, d)})
+    assert r.status_code == 200
     st = c.get(f"/approvals/{d}", headers=H).json()
     assert st["status"] == "approved" and st["approver"] == "staff@plan.org"
     ok = {**bad, "approval_token": st["approval_token"]}
@@ -57,11 +67,12 @@ def test_full_approval_flow_over_rest(ctx):
 
 
 def test_wrong_recipient_refused_and_spends_token(ctx):
-    c, _ = ctx
+    c, rest = ctx
     d = c.post("/approvals", headers=H, json={"message_id": "m1", "draft": "Yes.",
                "citations": [{"doc": "Silver-PPO-SBC.pdf", "page": 2}]}).json()["draft_id"]
     c.post("/approval/callback", headers={"x-flow-key": "flowkey"},
-           json={"draft_id": d, "decision": "approve", "approver": "s@plan.org", "text": "Yes."})
+           json={"draft_id": d, "decision": "approve", "approver": "s@plan.org", "text": "Yes.",
+                 "decision_key": card_key(rest, d)})
     tok = c.get(f"/approvals/{d}", headers=H).json()["approval_token"]
     req = {"message_id": "m1", "to": "evil@x.com", "draft_id": d, "body": "Yes.", "approval_token": tok}
     assert c.post("/replies", headers=H, json=req).status_code == 403

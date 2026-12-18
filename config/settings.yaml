@@ -9,5 +9,6 @@ min_retrieval_score: 0.25
 state_db: logs/state.db     # shared by MCP server, REST facade and callback
 ops_site: https://example.sharepoint.com/sites/TriageOps   # audit list + reports site; empty = no SharePoint mirror
 audit_list_name: Triage Audit Log
+approvers: []                # emails allowed to approve a draft (as Teams reports them). Required with the Graph backend. Restart to change.
 grievance_check: false      # true = Claude re-checks emails the keyword rules call draftable (needs ANTHROPIC_API_KEY)
 grievance_model: claude-sonnet-5-5

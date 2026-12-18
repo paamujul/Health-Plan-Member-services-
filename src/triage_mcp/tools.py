@@ -127,6 +127,9 @@ class Tools:
         card_id = self.backend.post_card({
             "kind": kind, "draft_id": draft_id, "message_id": message_id,
             "citations": citations, "plan": plan.name if plan else "", "draft_hash": text_hash(draft), **shown,
+            # For the flow only (never returned to the AI client): it must echo this back when it reports the
+            # human's decision. Escalations are not decided through the callback, so they carry none.
+            **({} if kind == "supervisor_escalation" else {"decision_key": self.rt.approvals.decision_key(draft_id)}),
             **{f"{k}_json": json.dumps(v)[1:-1] for k, v in shown.items()}})
         if self.rt.events:
             self.rt.events.record_draft(draft_id, message_id, kind, triage["category"])

@@ -26,6 +26,9 @@ class Settings:
     audit_list_name: str = "Triage Audit Log"
     min_retrieval_score: float = 0.25
     # Second check for grievances by Claude. Off by default: it sends masked email text to the model vendor.
+    # Who may approve a draft, by the email Teams reports for the person who clicked. Empty = anyone the flow
+    # names: only for the offline demo. The Graph backend refuses to start with it empty.
+    approvers: tuple = ()
     grievance_check: bool = False
     grievance_model: str = "claude-sonnet-5-5"
 
@@ -59,6 +62,11 @@ def load_settings(path: str | None = None) -> Settings:
     for key in ("kill_switch", "read_only"):
         if key in raw and not isinstance(raw[key], bool):
             raise ConfigError(f"{key} must be true or false")
+    if "approvers" in raw:
+        a = raw["approvers"]
+        if not isinstance(a, list) or not all(isinstance(x, str) and "@" in x for x in a):
+            raise ConfigError("approvers must be a list of email addresses")
+        raw["approvers"] = tuple(sorted({x.strip().lower() for x in a}))
     return Settings(**raw)
 
 
